@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  penghuni
+  pemilik
+}
+
+enum StatusKamar {
+  tersedia
+  terisi
+  maintenance
+}
+
+enum StatusPenyewaan {
+  menunggu
+  aktif
+  ditolak
+  selesai
+}
+
+enum StatusTagihan {
+  belum_lunas
+  lunas
+  terlambat
+}
+
+enum StatusPembayaran {
+  menunggu_verifikasi
+  terverifikasi
+  ditolak
+}
+
+enum MetodePembayaran {
+  transfer
+  tunai
+  qris
+}
+
+enum StatusKeluhan {
+  baru
+  diproses
+  selesai
+}
+
+model User {
+  id_user  String @id @default(uuid())
+  nama     String @db.VarChar(100)
+  email    String @unique @db.VarChar(100)
+  password String @db.VarChar(255)
+  no_hp    String @db.VarChar(20)
+  role     Role
+
+  penyewaan Penyewaan[]
+  keluhan   Keluhan[]
+  aktivitas Aktivitas[]
+}
+
+model Kamar {
+  id_kamar   String      @id @default(uuid())
+  no_kamar   String      @db.VarChar(10)
+  harga_sewa Decimal     @db.Decimal(12, 2)
+  kapasitas  Int
+  fasilitas  String?     @db.Text
+  status     StatusKamar
+
+  penyewaan Penyewaan[]
+  keluhan   Keluhan[]
+}
+
+model Penyewaan {
+  id_sewa         String          @id @default(uuid())
+  id_user         String
+  id_kamar        String
+  tanggal_masuk   DateTime        @db.Date
+  tanggal_selesai DateTime?       @db.Date
+  durasi          Int
+  catatan         String?         @db.Text
+  alasan          String?         @db.Text
+  status          StatusPenyewaan
+  created_at      DateTime        @default(now())
+
+  user    User      @relation(fields: [id_user], references: [id_user])
+  kamar   Kamar     @relation(fields: [id_kamar], references: [id_kamar])
+  tagihan Tagihan[]
+}
+
+model Tagihan {
+  id_tagihan          String        @id @default(uuid())
+  id_sewa             String
+  periode             String        @db.VarChar(20)
+  tanggal_jatuh_tempo DateTime      @db.Date
+  total_tagihan       Decimal       @db.Decimal(12, 2)
+  status              StatusTagihan
+
+  penyewaan  Penyewaan    @relation(fields: [id_sewa], references: [id_sewa])
+  pembayaran Pembayaran[]
+}
+
+model Pembayaran {
+  id_pembayaran      String           @id @default(uuid())
+  id_tagihan         String
+  tanggal_pembayaran DateTime         @default(now()) @db.Date
+  metode_pembayaran  MetodePembayaran
+  jumlah_bayar       Decimal          @db.Decimal(12, 2)
+  status             StatusPembayaran
+  bukti_bayar        String?          @db.VarChar(255)
+
+  tagihan Tagihan @relation(fields: [id_tagihan], references: [id_tagihan])
+}
+
+model Keluhan {
+  id_keluhan      String        @id @default(uuid())
+  id_user         String
+  id_kamar        String
+  isi_keluhan     String        @db.Text
+  tanggal_keluhan DateTime      @default(now()) @db.Date
+  status          StatusKeluhan
+  tanggapan       String?       @db.Text
+
+  user  User  @relation(fields: [id_user], references: [id_user])
+  kamar Kamar @relation(fields: [id_kamar], references: [id_kamar])
+}
+
+model Aktivitas {
+  id        String   @id @default(uuid())
+  id_user   String?
+  tipe      String   @db.VarChar(50)
+  deskripsi String   @db.Text
+  status    String   @db.VarChar(50)
+  waktu     DateTime @default(now())
+
+  user User? @relation(fields: [id_user], references: [id_user])
+}
