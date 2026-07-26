@@ -10,7 +10,8 @@
     "test": "node tests/index.test.js",
     "db:migrate": "npx prisma migrate dev",
     "db:push": "npx prisma db push",
-    "db:studio": "npx prisma studio"
+    "db:studio": "npx prisma studio",
+    "db:seed": "npx prisma db seed"
   },
   "keywords": [],
   "author": "",
@@ -27,6 +28,9 @@
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
     "@prisma/client": "^5.22.0"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",
